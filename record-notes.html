@@ -1,0 +1,321 @@
+<!doctype html>
+<!--
+ * ============================================================================
+ * Program Name:   record-notes.html
+ * Author:         Mats Leis
+ * Student Number: 251409940
+ * Date:           November 18, 2026
+ * Description:    Dev-only applet for writing the story behind each record:
+ *                 when and where I got it, why, my first listen and my
+ *                 favourite song. Open http://localhost:3000/record-notes.html
+ *                 while `npm run dev` is running. Every change saves straight
+ *                 into src/data/records.json (tools/recordNotesPlugin.js).
+ *                 Not part of the production build.
+ * ============================================================================
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Record Notes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --warm-black: #1a1814;
+      --panel: #24211c;
+      --cream: #d7c2a0;
+      --paper: #f4ede0;
+      --gold: #eba706;
+      --paper-soft: #cfc6b6;
+      --line: rgba(244, 237, 224, 0.12);
+      --font-ui: 'Jost', 'Century Gothic', Futura, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--warm-black);
+      color: var(--paper);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      min-height: 100vh;
+    }
+
+    /* ---------- Crate (left list) ---------- */
+    .crate {
+      border-right: 1px solid var(--line);
+      padding: 24px 12px;
+      overflow-y: auto;
+      max-height: 100vh;
+      position: sticky;
+      top: 0;
+    }
+    .crate h1 { font-size: 20px; font-weight: 600; margin: 0 12px 4px; letter-spacing: 0.02em; }
+    .progress { color: var(--paper-soft); font-size: 14px; margin: 0 12px 16px; }
+    .progress-bar { height: 4px; background: var(--line); border-radius: 2px; margin: 0 12px 20px; overflow: hidden; }
+    .progress-bar span { display: block; height: 100%; background: var(--gold); transition: width 0.3s; }
+    .crate ol { list-style: none; margin: 0; padding: 0; }
+    .crate button {
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      width: 100%;
+      padding: 6px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .crate button:hover { background: rgba(244, 237, 224, 0.05); }
+    .crate button[aria-current="true"] { background: rgba(235, 167, 6, 0.14); }
+    .crate img { width: 44px; height: 44px; object-fit: cover; border-radius: 3px; display: block; }
+    .crate .name { font-size: 14px; line-height: 1.25; overflow: hidden; }
+    .crate .name small { display: block; color: var(--paper-soft); font-size: 12px; }
+    .dots { display: flex; gap: 3px; }
+    .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+    .dots i.on { background: var(--gold); }
+
+    /* ---------- Record (right form) ---------- */
+    main { padding: 40px 48px 80px; max-width: 900px; }
+    .record-head { display: flex; gap: 28px; align-items: flex-end; margin-bottom: 32px; }
+    .record-head img {
+      width: 180px; height: 180px; object-fit: cover; border-radius: 4px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+    }
+    .record-head h2 { font-size: 30px; font-weight: 600; margin: 0 0 6px; line-height: 1.15; }
+    .record-head p { margin: 0; color: var(--paper-soft); }
+    .status { margin-top: 14px !important; font-size: 13px; min-height: 1.2em; }
+    .status.error { color: #ff8a6b; }
+
+    form { display: grid; gap: 22px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    label { display: block; font-size: 13px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cream); margin-bottom: 8px; }
+    label small { text-transform: none; letter-spacing: 0; color: var(--paper-soft); font-weight: 400; }
+    input, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--paper);
+      font: 16px/1.5 var(--font-ui);
+      resize: vertical;
+    }
+    textarea { min-height: 96px; }
+    input:focus, textarea:focus { outline: 2px solid var(--gold); outline-offset: -1px; border-color: transparent; }
+    ::placeholder { color: rgba(207, 198, 182, 0.45); }
+
+    .nav { display: flex; justify-content: space-between; margin-top: 12px; }
+    .nav button {
+      padding: 10px 18px; border-radius: 8px; border: 1px solid var(--line);
+      background: none; color: var(--paper); font: 500 15px var(--font-ui); cursor: pointer;
+    }
+    .nav button:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+    .nav button:disabled { opacity: 0.35; cursor: default; }
+    .hint { color: var(--paper-soft); font-size: 13px; margin-top: 28px; }
+    kbd { font-family: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 12px; }
+
+    @media (max-width: 760px) {
+      .layout { grid-template-columns: 1fr; }
+      .crate { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); padding: 16px 4px; }
+      main { padding: 24px 16px 60px; }
+      .row { grid-template-columns: 1fr; }
+      .record-head { flex-direction: column; align-items: flex-start; }
+      .record-head img { width: 140px; height: 140px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="crate">
+      <h1>Record notes</h1>
+      <p class="progress" id="progress"></p>
+      <div class="progress-bar"><span id="progress-fill"></span></div>
+      <ol id="crate-list"></ol>
+    </aside>
+
+    <main>
+      <div class="record-head">
+        <img id="cover" alt="" />
+        <div>
+          <h2 id="title"></h2>
+          <p id="meta"></p>
+          <p class="status" id="status" role="status"></p>
+        </div>
+      </div>
+
+      <form id="form" autocomplete="off">
+        <div class="row">
+          <div>
+            <label for="gotWhen">When I got it</label>
+            <input id="gotWhen" placeholder="e.g. Christmas 2022, the week I moved to London" />
+          </div>
+          <div>
+            <label for="source">Where I got it</label>
+            <input id="source" placeholder="e.g. a record shop in Toronto, a gift from…" />
+          </div>
+        </div>
+        <div>
+          <label for="why">Why I got it</label>
+          <textarea id="why" placeholder="What made you pick this one up?"></textarea>
+        </div>
+        <div>
+          <label for="firstListen">My first time listening to it</label>
+          <textarea id="firstListen" placeholder="Where were you, what was going on, how did it hit?"></textarea>
+        </div>
+        <div>
+          <label for="favouriteSong">Favourite song on the album</label>
+          <input id="favouriteSong" placeholder="Track name" />
+        </div>
+        <div>
+          <label for="note">Anything else <small>(optional, shows as "What it means to me")</small></label>
+          <textarea id="note"></textarea>
+        </div>
+      </form>
+
+      <div class="nav">
+        <button type="button" id="prev">← Previous</button>
+        <button type="button" id="next">Next →</button>
+      </div>
+      <p class="hint">Saves automatically into <code>src/data/records.json</code>. <kbd>Alt</kbd> + <kbd>↑</kbd>/<kbd>↓</kbd> moves between records.</p>
+    </main>
+  </div>
+
+  <script type="module">
+    // The five things asked about each record (note is extra and not counted).
+    const COUNTED = ['gotWhen', 'source', 'why', 'firstListen', 'favouriteSong'];
+    const FIELDS = [...COUNTED, 'note'];
+    const SAVE_DELAY_MS = 700;
+
+    let records = [];
+    let current = 0;
+    let saveTimer = null;
+
+    const $ = (id) => document.getElementById(id);
+    const statusEl = $('status');
+
+    function setStatus(text, isError = false) {
+      statusEl.textContent = text;
+      statusEl.classList.toggle('error', isError);
+    }
+
+    function filledCount(record) {
+      return COUNTED.filter((key) => (record[key] || '').trim()).length;
+    }
+
+    function renderCrate() {
+      const list = $('crate-list');
+      list.innerHTML = '';
+      records.forEach((record, index) => {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-current', String(index === current));
+        const filled = filledCount(record);
+        button.innerHTML = `
+          <img src="${record.front}" alt="" loading="lazy" />
+          <span class="name"></span>
+          <span class="dots" title="${filled} of ${COUNTED.length} filled in">
+            ${COUNTED.map((_, i) => `<i class="${i < filled ? 'on' : ''}"></i>`).join('')}
+          </span>`;
+        const name = button.querySelector('.name');
+        name.textContent = record.title;
+        const artist = document.createElement('small');
+        artist.textContent = record.artist;
+        name.append(artist);
+        button.addEventListener('click', () => select(index));
+        item.append(button);
+        list.append(item);
+      });
+
+      const totalFilled = records.reduce((sum, record) => sum + filledCount(record), 0);
+      const total = records.length * COUNTED.length;
+      const done = records.filter((record) => filledCount(record) === COUNTED.length).length;
+      $('progress').textContent = `${done} of ${records.length} records done`;
+      $('progress-fill').style.width = `${(100 * totalFilled) / total}%`;
+    }
+
+    function renderRecord() {
+      const record = records[current];
+      $('cover').src = record.front;
+      $('cover').alt = `${record.title} cover`;
+      $('title').textContent = record.title;
+      $('meta').textContent = [record.artist, record.year, record.edition].filter(Boolean).join(' · ');
+      for (const key of FIELDS) $(key).value = record[key] || '';
+      $('prev').disabled = current === 0;
+      $('next').disabled = current === records.length - 1;
+      setStatus('');
+    }
+
+    async function save() {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      const record = records[current];
+      const fields = Object.fromEntries(FIELDS.map((key) => [key, $(key).value]));
+      setStatus('Saving…');
+      try {
+        const response = await fetch('/__record-notes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ index: current, title: record.title, fields }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || response.statusText);
+        Object.assign(record, result);
+        setStatus('Saved');
+        renderCrate();
+      } catch (error) {
+        setStatus(`Not saved: ${error.message}`, true);
+      }
+    }
+
+    async function select(index) {
+      if (index < 0 || index >= records.length || index === current) return;
+      if (saveTimer) await save(); // flush pending typing before switching
+      current = index;
+      renderCrate();
+      renderRecord();
+      $('gotWhen').focus();
+    }
+
+    $('form').addEventListener('input', () => {
+      setStatus('Editing…');
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(save, SAVE_DELAY_MS);
+    });
+    $('form').addEventListener('focusout', () => { if (saveTimer) save(); });
+    $('prev').addEventListener('click', () => select(current - 1));
+    $('next').addEventListener('click', () => select(current + 1));
+    document.addEventListener('keydown', (event) => {
+      if (!event.altKey) return;
+      if (event.key === 'ArrowUp') { event.preventDefault(); select(current - 1); }
+      if (event.key === 'ArrowDown') { event.preventDefault(); select(current + 1); }
+    });
+    window.addEventListener('beforeunload', (event) => {
+      if (saveTimer) { save(); event.preventDefault(); }
+    });
+
+    try {
+      const response = await fetch('/__record-notes');
+      if (!response.ok) throw new Error(response.statusText);
+      records = await response.json();
+      // Start at the first record that isn't finished.
+      const firstOpen = records.findIndex((record) => filledCount(record) < COUNTED.length);
+      current = firstOpen === -1 ? 0 : firstOpen;
+      renderCrate();
+      renderRecord();
+    } catch (error) {
+      setStatus('Could not load records. Is `npm run dev` running?', true);
+    }
+  </script>
+</body>
+</html>

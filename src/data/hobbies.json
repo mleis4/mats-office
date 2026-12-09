@@ -21,6 +21,13 @@
     "images": []
   },
   {
+    "id": "piano",
+    "name": "Piano",
+    "blurb": "My keyboard. More about it soon.",
+    "object": "Piano",
+    "images": []
+  },
+  {
     "id": "tennis",
     "name": "Tennis",
     "blurb": "Intermediate/advanced player. I coached 50+ students aged 4 to 60+ at Johnston Tennis Academy from 2022 to 2024. My racket is a Head Speed Pro 2022.",

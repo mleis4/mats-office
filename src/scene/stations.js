@@ -136,6 +136,10 @@ const TURNTABLE_POSITION = [CABINET.x, CABINET_TOP_Y, CABINET.z + 0.4];
 const GUITAR_POSITION = [LEFT_WALL_X + 0.55, 0, GUITAR_Z];
 const RACKETS_POSITION = [LEFT_WALL_X + PEGBOARD_STANDOFF, 1.5, KEYBOARD_Z];
 const SKIS_POSITION = [LEFT_WALL_X, 0, 2.07];
+// The keyboard on its stand. Its keys are this high at its scene size (the
+// model's key tops sit at 0.58 of its 1.0 m length).
+const PIANO_KEYS_Y = 0.58;
+const PIANO_POSITION = [LEFT_WALL_X + 0.42, 0, KEYBOARD_Z];
 const POSTER_POSITION = [LEFT_WALL_X, LEFT_WALL_RUN.posterRowY, CABINET.z]; // flat on the wall, like the other prints
 
 export const OBJECTS = {
@@ -175,6 +179,16 @@ export const OBJECTS = {
   },
   turntable: { station: 'hobbies', position: TURNTABLE_POSITION, focus: wallFocus(TURNTABLE_POSITION, 1.2, 0.25) },
   guitar: { station: 'hobbies', position: GUITAR_POSITION, focus: wallFocus(GUITAR_POSITION, 1.9, 0.75) },
+  // Playing the piano: stand in front of it, looking down at the keys
+  piano: {
+    station: 'hobbies',
+    position: PIANO_POSITION,
+    focus: {
+      position: [PIANO_POSITION[0] + 0.95, PIANO_KEYS_Y + 0.72, PIANO_POSITION[2]],
+      target: [PIANO_POSITION[0], PIANO_KEYS_Y, PIANO_POSITION[2]],
+      shift: [0, 0, -0.25],
+    },
+  },
   tennis: { station: 'hobbies', position: RACKETS_POSITION, focus: wallFocus(RACKETS_POSITION, 1.8, 0) },
   skiing: { station: 'hobbies', position: SKIS_POSITION, focus: wallFocus(SKIS_POSITION, 1.75, 1.4) }, // close enough to stay inside the open door
   'sunstang-poster': { station: 'hobbies', position: POSTER_POSITION, focus: wallFocus(POSTER_POSITION, 2.1, 0) },

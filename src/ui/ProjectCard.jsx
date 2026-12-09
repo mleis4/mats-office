@@ -15,12 +15,23 @@
 
 import { useEffect, useRef, useState } from 'react';
 import records from '../data/records.json';
+import { GuitarPanel, PianoPanel } from './InstrumentPanel';
 
 const STATUS_LABELS = {
   live: 'Currently listening',
   recent: 'Last listened to',
   fallback: 'On the platter (from the crate)',
 };
+
+// A picked record's story, in card order. Filled in with /record-notes.html.
+// Empty sections are skipped.
+const RECORD_STORY = [
+  { heading: 'Where I got it', text: (r) => [r.source, r.gotWhen].filter(Boolean).join(', ') },
+  { heading: 'Why I got it', text: (r) => r.why },
+  { heading: 'First listen', text: (r) => r.firstListen },
+  { heading: 'Favourite song', text: (r) => r.favouriteSong },
+  { heading: 'What it means to me', text: (r) => r.note },
+];
 
 // ---------------------------------------------------------------------------
 // NowPlayingPlayer: the turntable's music player, laid out like a phone's
@@ -116,6 +127,10 @@ export function ItemDetails({
 
       <p className="card-summary">{item.summary}</p>
 
+      {/* Piano and guitar: play them from the keyboard (3D card only) */}
+      {onSelectRecord && item.id === 'piano' && <PianoPanel />}
+      {onSelectRecord && item.id === 'guitar' && <GuitarPanel />}
+
       {/* Turntable: what's playing */}
       {item.id === 'turntable' && nowPlaying && <NowPlayingPlayer nowPlaying={nowPlaying} />}
 
@@ -129,19 +144,16 @@ export function ItemDetails({
             {pickedRecord.edition && ` · ${pickedRecord.edition}`}
           </p>
 
-          {pickedRecord.source && (
-            <>
-              <h4 className="card-heading">Where I got it</h4>
-              <p className="record-detail-text">{pickedRecord.source}</p>
-            </>
-          )}
-          {pickedRecord.note && (
-            <>
-              <h4 className="card-heading">What it means to me</h4>
-              <p className="record-detail-text">{pickedRecord.note}</p>
-            </>
-          )}
-          {!pickedRecord.source && !pickedRecord.note && (
+          {RECORD_STORY.map(({ heading, text }) => {
+            const body = text(pickedRecord);
+            return body && (
+              <div key={heading}>
+                <h4 className="card-heading">{heading}</h4>
+                <p className="record-detail-text">{body}</p>
+              </div>
+            );
+          })}
+          {!RECORD_STORY.some(({ text }) => text(pickedRecord)) && (
             <p className="card-note">I haven't written this one up yet.</p>
           )}
         </section>

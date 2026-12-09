@@ -217,7 +217,7 @@ mats-office/
 ```
 
 `hobbies.json`: `{ "id", "name", "blurb", "object", "images": [] }`. Hobbies open a ProjectCard too, so they need images (see §10).
-`records.json`: `{ "title", "artist", "year", "edition", "front", "back", "source", "note" }` × 13. `front`/`back` are cover images in `public/images/records/`. `source` is where Mats got the record and `note` is what it means to him; both show in the card when that album is picked (**TODO:** Mats to write them).
+`records.json`: `{ "title", "artist", "year", "edition", "front", "back", "gotWhen", "source", "why", "firstListen", "favouriteSong", "note" }` × 13. `front`/`back` are cover images in `public/images/records/`. `gotWhen`/`source` are when and where Mats got the record, `why` is why he bought it, `firstListen` is his first time hearing it, `favouriteSong` is his pick from the album and `note` (optional) is what it means to him; they show in the card when that album is picked. Mats writes them in the dev-only applet at `/record-notes.html` (**TODO:** Mats to fill them in).
 
 ---
 

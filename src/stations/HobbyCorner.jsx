@@ -8,7 +8,7 @@
  *                 with the record crate and turntable on top, the Sunstang
  *                 poster above them, a speaker at each end of the cabinet,
  *                 the guitar on its stand, the tennis rackets on a pegboard
- *                 above the keyboard, and the skis by the door. It also
+ *                 above the (playable) keyboard, and the skis by the door. It also
  *                 hangs the room's posters and the Western flag.
  * ============================================================================
  */
@@ -23,6 +23,7 @@ import Skis from '../objects/hobbies/Skis';
 import TennisRackets from '../objects/hobbies/TennisRackets';
 import Turntable from '../objects/hobbies/Turntable';
 import ModelProp from '../objects/ModelProp';
+import Selectable from '../objects/Selectable';
 import {
   CABINET, CABINET_TOP_Y, DESK, LEFT_WALL_RUN, LEFT_WALL_X, OBJECTS, RIGHT_WALL_X,
 } from '../scene/stations';
@@ -89,13 +90,11 @@ export default function HobbyCorner() {
       <ModelProp url={SPEAKER_URL} height={SPEAKER_HEIGHT} position={[LEFT_WALL_X + SPEAKER_WALL_GAP, 0, LEFT_WALL_RUN.backSpeakerZ]} rotation={FACING_ROOM} />
       <ModelProp url={SPEAKER_URL} height={SPEAKER_HEIGHT} position={[LEFT_WALL_X + SPEAKER_WALL_GAP, 0, LEFT_WALL_RUN.frontSpeakerZ-0.05]} rotation={FACING_ROOM} />
 
-      {/* Keyboard on its stand, under the pegboard */}
-      <ModelProp
-        url={KEYBOARD_URL}
-        longest={LEFT_WALL_RUN.keyboardLength}
-        position={[LEFT_WALL_X + 0.42, 0, LEFT_WALL_RUN.keyboardZ]}
-        rotation={[0, -Math.PI / 2, 0]}
-      />
+      {/* Keyboard on its stand, under the pegboard. Clicking it opens its
+          card, and the computer keyboard plays it while the card is open. */}
+      <Selectable id="piano" label="Piano" haloRadius={0.4} position={OBJECTS.piano.position}>
+        <ModelProp url={KEYBOARD_URL} longest={LEFT_WALL_RUN.keyboardLength} rotation={[0, -Math.PI / 2, 0]} />
+      </Selectable>
 
       {/* Western flag on the right wall, above the monitor */}
       <WesternFlag position={[RIGHT_WALL_X - 0.012, 1.95, DESK.z]} rotation={FACING_ROOM_FROM_RIGHT} />

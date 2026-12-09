@@ -1699,3 +1699,134 @@ button.record-row:hover { background: rgba(235, 167, 6, 0.12); }
   .project-card { animation: none; }
   .station-dot span { transition: none; }
 }
+
+/* ---------------------------------------------------------------------------
+   Playable piano and guitar, inside their Project Cards (InstrumentPanel.jsx)
+   --------------------------------------------------------------------------- */
+.instrument { margin-top: 18px; }
+
+.instrument-hint {
+  margin: 6px 0 12px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.instrument-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.instrument-octave { display: flex; align-items: center; gap: 8px; }
+
+.instrument-octave button {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--warm-black);
+  cursor: pointer;
+}
+
+.instrument-octave button:disabled { opacity: 0.4; cursor: default; }
+.instrument-toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+/* Piano: white keys side by side, black keys laid over them */
+.piano {
+  position: relative;
+  height: 112px;
+  border-radius: 6px;
+  background: var(--warm-black);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.piano-key {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0 5px;
+  border: 0;
+  cursor: pointer;
+  font-family: var(--font-mono);
+}
+
+.piano-key.is-white {
+  height: 100%;
+  background: #fffaf0;
+  box-shadow: inset -1px 0 0 rgba(26, 24, 20, 0.35);
+  color: var(--ink-soft);
+}
+
+.piano-key.is-black {
+  z-index: 1;
+  height: 62%;
+  border-radius: 0 0 3px 3px;
+  background: #2a2620;
+  color: var(--paper-soft);
+}
+
+.piano-key.is-down { background: var(--gold); color: var(--warm-black); }
+
+.piano-label {
+  font-size: 9px;
+  line-height: 1.1;
+  text-align: center;
+  word-break: break-all;
+  pointer-events: none;
+}
+
+/* Guitar: one row per string, high e on top */
+.fretboard {
+  display: grid;
+  gap: 3px;
+  padding: 8px 6px;
+  border-radius: 6px;
+  background: #3b2a1c; /* rosewood */
+  touch-action: none;
+  user-select: none;
+}
+
+.fretboard-row {
+  display: grid;
+  grid-template-columns: 24px repeat(12, minmax(0, 1fr));
+  gap: 2px;
+  align-items: center;
+}
+
+.fretboard-row.is-dimmed { opacity: 0.45; }
+
+.fretboard-string-name,
+.fretboard-number {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-align: center;
+  color: var(--cream);
+}
+
+.fretboard-fret {
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(244, 237, 224, 0.12);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.fretboard-fret.is-open { background: rgba(244, 237, 224, 0.24); }
+.fretboard-fret:hover { background: rgba(235, 167, 6, 0.4); }
+.fretboard-fret.is-lit { background: var(--gold); color: var(--warm-black); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .piano-key, .fretboard-fret { transition: background-color 80ms ease-out; }
+}
