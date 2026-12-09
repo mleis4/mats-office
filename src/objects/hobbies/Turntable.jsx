@@ -6,7 +6,7 @@
  * Date:           November 15, 2026
  * Description:    The turntable on the hobby-corner cabinet. A record spins
  *                 on its platter with the album art of what I'm listening to
- *                 (from Last.fm) as the centre label. Clicking it opens the
+ *                 (from Spotify, or Last.fm) as the centre label. Clicking it opens the
  *                 "now playing" card. The deck is the turntable model; the
  *                 record is built in code, because the model has no separate
  *                 platter to turn.

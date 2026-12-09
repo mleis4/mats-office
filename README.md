@@ -39,7 +39,7 @@ The camera moves between **fixed stations**. There is no free-roam and no WASD w
    Hover → the object glows and shows a small label. Click → the camera zooms to the object and a **Project Card** opens.
 4. **Turn left → hobby corner.**
    - A milk crate of vinyl records that visitors can flip through
-   - A turntable on top showing what Mats is listening to now (Last.fm)
+   - A turntable on top showing what Mats is listening to now (Spotify, Last.fm as backup)
    - A guitar on a stand and tennis rackets on a wall pegboard
    - The **Sunstang poster** on the wall
 5. **Turn right → desk station.** The camera pushes into the monitor, which becomes a small fake desktop. Each AISE project is an app window: the Cold Emailer, the Concrete model and the Squat Tracker.
@@ -119,7 +119,7 @@ Order for ←/→ cycling: `hobbies ⇄ bench ⇄ desk`. `door` is only the entr
 | Domain      | Bought on **Wix**. Nameservers are locked, so add DNS **A records** for GitHub Pages and a `www` CNAME to `mleis4.github.io` inside Wix. Domain name goes in `public/CNAME` (**TODO**) |
 | Vite base   | `base: '/'` with a custom domain; `'./'` also works for previews |
 | Routing     | Static site, so use the hash for the 2D view (e.g. `#2d`); no server routes |
-| Now Playing | **Last.fm** `user.getRecentTracks` from the browser (Spotify scrobbles to Last.fm). No server, no Spotify Premium needed. Spotify's own API is avoided: since Feb 2026 Development Mode needs Premium plus a server for the secret |
+| Now Playing | **Spotify** through a Google Apps Script (`apps-script/spotify-now-playing.gs`), which holds the Client Secret and refresh token so they never reach the browser. The site only knows the script's URL (`VITE_SPOTIFY_NOW_PLAYING_URL`). Needs Spotify Premium (Development Mode, since Feb 2026). If that URL isn't set, the site uses **Last.fm** `user.getRecentTracks` from the browser instead (Spotify scrobbles to Last.fm) |
 | Analytics   | Optional, later (GoatCounter or Cloudflare Web Analytics) |
 
 **Performance budget**
@@ -187,7 +187,7 @@ mats-office/
    ├─ ui/       ProjectCard, StationNav, Skip2DButton
    ├─ pages/    Projects2D.jsx  # full 2D portfolio, same data
    ├─ data/     eeProjects.json, aiseProjects.json, hobbies.json, records.json (DONE)
-   └─ hooks/    useNowPlaying.js  # Last.fm polling
+   └─ hooks/    useNowPlaying.js  # Spotify (via Apps Script) polling, Last.fm as backup
 ```
 
 **Rule:** all project and hobby text lives in `src/data/*.json`. 3D components read from the data and never hard-code copy. The 2D page renders the same JSON, which also gives SEO and accessibility for free.

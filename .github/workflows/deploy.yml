@@ -55,6 +55,7 @@ jobs:
           VITE_LASTFM_API_KEY: ${{ secrets.VITE_LASTFM_API_KEY }}
           VITE_LASTFM_USERNAME: ${{ secrets.VITE_LASTFM_USERNAME }}
           VITE_VISITOR_EMAIL_URL: ${{ secrets.VITE_VISITOR_EMAIL_URL }}
+          VITE_SPOTIFY_NOW_PLAYING_URL: ${{ secrets.VITE_SPOTIFY_NOW_PLAYING_URL }}
 
       - name: Upload the built site
         uses: actions/upload-pages-artifact@v3

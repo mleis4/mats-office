@@ -9,7 +9,7 @@
   {
     "id": "turntable",
     "name": "Turntable",
-    "blurb": "Shows what I'm listening to right now, pulled from Last.fm. When nothing is playing, it puts on a record from the crate.",
+    "blurb": "Shows what I'm listening to right now on Spotify. When nothing is playing, it puts on a record from the crate.",
     "object": "Turntable",
     "images": []
   },

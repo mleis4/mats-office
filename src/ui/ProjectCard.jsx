@@ -34,20 +34,43 @@ const RECORD_STORY = [
 ];
 
 // ---------------------------------------------------------------------------
+// useSongProgress: how far into the song I am, 0 to 1, or null if unknown.
+// Spotify says where I was when it was asked; while the song plays, this
+// counts on from there every second until the next check.
+// ---------------------------------------------------------------------------
+function useSongProgress({ status, progressMs, durationMs, fetchedAt }) {
+  const hasProgress = progressMs != null && durationMs > 0;
+  const isPlaying = hasProgress && status === 'live';
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!isPlaying) return undefined;
+    const tickTimer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tickTimer);
+  }, [isPlaying]);
+
+  if (!hasProgress) return null;
+  const elapsedMs = isPlaying ? Math.max(0, now - fetchedAt) : 0;
+  return Math.min(1, (progressMs + elapsedMs) / durationMs);
+}
+
+// ---------------------------------------------------------------------------
 // NowPlayingPlayer: the turntable's music player, laid out like a phone's
 // lock-screen player: a big cover in the centre over a blurred copy of itself,
-// the song underneath, then a progress bar and playback buttons. The bar and
-// buttons are for looks only; Last.fm doesn't say how far into the song I am.
-// Below the player: my top artist and top song of the last 30 days.
+// the song underneath, then a progress bar and playback buttons. The bar is
+// real when Spotify says how far into the song I am (Last.fm doesn't); the
+// buttons are for looks only.
+// Below the player: my top artist and top song of the last month.
 // ---------------------------------------------------------------------------
 function NowPlayingPlayer({ nowPlaying }) {
   const isLive = nowPlaying.status === 'live';
+  const progress = useSongProgress(nowPlaying);
   const artUrl = nowPlaying.artUrl ? encodeURI(nowPlaying.artUrl) : null;
   const { topArtist, topTrack } = nowPlaying;
 
   return (
     <>
-      <div className={isLive ? 'now-playing is-live' : 'now-playing'}>
+      <div className={['now-playing', isLive && 'is-live', progress != null && 'has-progress'].filter(Boolean).join(' ')}>
         {artUrl && <img className="now-playing-backdrop" src={artUrl} alt="" aria-hidden="true" />}
 
         <span className="now-playing-status">
@@ -64,7 +87,9 @@ function NowPlayingPlayer({ nowPlaying }) {
           <span className="now-playing-artist">{nowPlaying.artist}</span>
         </div>
 
-        <div className="now-playing-progress" aria-hidden="true"><i /></div>
+        <div className="now-playing-progress" aria-hidden="true">
+          <i style={progress != null ? { width: `${progress * 100}%` } : undefined} />
+        </div>
 
         <div className="now-playing-controls" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M11 6v12L3 12zM21 6v12l-8-6z" /></svg>
@@ -79,16 +104,21 @@ function NowPlayingPlayer({ nowPlaying }) {
         <dl className="top-listens">
           {topArtist && (
             <div>
-              <dt>Top artist · 30 days</dt>
+              <dt>Top artist · last month</dt>
               <dd>{topArtist.name}</dd>
-              <dd className="top-listens-plays">{topArtist.playCount.toLocaleString()} plays</dd>
+              {topArtist.playCount != null && (
+                <dd className="top-listens-plays">{topArtist.playCount.toLocaleString()} plays</dd>
+              )}
             </div>
           )}
           {topTrack && (
             <div>
-              <dt>Top song · 30 days</dt>
+              <dt>Top song · last month</dt>
               <dd>{topTrack.title}</dd>
-              <dd className="top-listens-plays">{topTrack.artist} · {topTrack.playCount.toLocaleString()} plays</dd>
+              <dd className="top-listens-plays">
+                {topTrack.artist}
+                {topTrack.playCount != null && ` · ${topTrack.playCount.toLocaleString()} plays`}
+              </dd>
             </div>
           )}
         </dl>

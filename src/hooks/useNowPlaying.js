@@ -3,14 +3,19 @@
  * Program Name:   useNowPlaying.js
  * Author:         Mats Leis
  * Student Number: 251409940
- * Date:           November 15, 2026
- * Description:    Asks Last.fm what I'm listening to (Spotify scrobbles to
- *                 Last.fm) and re-checks every 45 seconds. It also asks once
- *                 for my top artist and top song of the last 30 days. If Last.fm isn't
- *                 set up or the request fails, it falls back to a record
- *                 from the crate so the turntable is never empty.
+ * Date:           November 15, 2026 (Spotify added December 8, 2026)
+ * Description:    Finds out what I'm listening to, and my top artist and top
+ *                 song of the last month. It tries, in order:
+ *                   1. Spotify, through my Apps Script
+ *                      (apps-script/spotify-now-playing.gs), which keeps the
+ *                      Spotify secret off the site. Checked every 30 seconds.
+ *                   2. Last.fm (Spotify scrobbles to it), checked every 45
+ *                      seconds.
+ *                   3. A record from the crate, so the turntable is never empty.
  *
- *                 Setup: create a .env.local file with
+ *                 Setup: in .env.local, either
+ *                   VITE_SPOTIFY_NOW_PLAYING_URL=https://script.google.com/macros/s/.../exec
+ *                 or
  *                   VITE_LASTFM_USERNAME=your-username
  *                   VITE_LASTFM_API_KEY=your-read-only-api-key
  * ============================================================================
@@ -19,10 +24,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import records from '../data/records.json';
 
+const SPOTIFY_SCRIPT_URL = import.meta.env.VITE_SPOTIFY_NOW_PLAYING_URL;
+const SPOTIFY_POLL_INTERVAL_MS = 30000; // the script caches its answer for 20 s
+
 const LASTFM_USER = import.meta.env.VITE_LASTFM_USERNAME;
 const LASTFM_KEY = import.meta.env.VITE_LASTFM_API_KEY;
 const LASTFM_API_URL = 'https://ws.audioscrobbler.com/2.0/';
-const POLL_INTERVAL_MS = 45000;
+const LASTFM_POLL_INTERVAL_MS = 45000;
 const TOP_PERIOD = '1month'; // Last.fm period: overall | 7day | 1month | 3month | 6month | 12month
 
 // Pick the fallback record once per visit
@@ -35,6 +43,42 @@ const FALLBACK = {
 };
 
 const NO_TOP_LISTENS = { topArtist: null, topTrack: null };
+
+// ---------------------------------------------------------------------------
+// useSpotify: asks my Apps Script, which answers
+//   { ok, track: { status, title, artist, artUrl, progressMs?, durationMs? } | null,
+//     topArtist: { name } | null, topTrack: { title, artist } | null }
+// Top listens have no play counts: Spotify doesn't share them.
+// ---------------------------------------------------------------------------
+function useSpotify(setLatestTrack, setTopListens) {
+  useEffect(() => {
+    if (!SPOTIFY_SCRIPT_URL) return undefined;
+
+    let isCancelled = false;
+
+    const fetchSpotify = async () => {
+      try {
+        const response = await fetch(SPOTIFY_SCRIPT_URL);
+        const answer = await response.json();
+        if (!answer.ok) throw new Error('Spotify script failed');
+        if (isCancelled) return;
+
+        // fetchedAt lets the player move the progress bar between checks
+        setLatestTrack(answer.track ? { ...answer.track, fetchedAt: Date.now() } : FALLBACK);
+        setTopListens({ topArtist: answer.topArtist ?? null, topTrack: answer.topTrack ?? null });
+      } catch {
+        if (!isCancelled) setLatestTrack(FALLBACK);
+      }
+    };
+
+    fetchSpotify();
+    const pollTimer = setInterval(fetchSpotify, SPOTIFY_POLL_INTERVAL_MS);
+    return () => {
+      isCancelled = true;
+      clearInterval(pollTimer);
+    };
+  }, [setLatestTrack, setTopListens]);
+}
 
 // ---------------------------------------------------------------------------
 // fetchLastfm: one read-only Last.fm call for my account, returning the JSON
@@ -50,13 +94,15 @@ async function fetchLastfm(method, extraQuery = '') {
 // Last.fm returns one item as an object and several as an array
 const firstOf = (itemOrList) => [].concat(itemOrList ?? [])[0];
 
-export default function useNowPlaying() {
-  const [latestTrack, setLatestTrack] = useState(FALLBACK);
-  const [topListens, setTopListens] = useState(NO_TOP_LISTENS);
+// ---------------------------------------------------------------------------
+// useLastfm: the same answers from Last.fm, used when Spotify isn't set up
+// ---------------------------------------------------------------------------
+function useLastfm(setLatestTrack, setTopListens) {
+  const isEnabled = !SPOTIFY_SCRIPT_URL && LASTFM_USER && LASTFM_KEY;
 
-  // ---------------- What's playing: checked again every 45 seconds ----------------
+  // What's playing: checked again every 45 seconds
   useEffect(() => {
-    if (!LASTFM_USER || !LASTFM_KEY) return undefined; // not configured yet
+    if (!isEnabled) return undefined;
 
     let isCancelled = false;
 
@@ -81,16 +127,16 @@ export default function useNowPlaying() {
     };
 
     fetchLatestTrack();
-    const pollTimer = setInterval(fetchLatestTrack, POLL_INTERVAL_MS);
+    const pollTimer = setInterval(fetchLatestTrack, LASTFM_POLL_INTERVAL_MS);
     return () => {
       isCancelled = true;
       clearInterval(pollTimer);
     };
-  }, []);
+  }, [isEnabled, setLatestTrack]);
 
-  // ---------------- Top artist and top song: asked once per visit ----------------
+  // Top artist and top song: asked once per visit
   useEffect(() => {
-    if (!LASTFM_USER || !LASTFM_KEY) return undefined;
+    if (!isEnabled) return undefined;
 
     let isCancelled = false;
 
@@ -116,7 +162,15 @@ export default function useNowPlaying() {
 
     fetchTopListens();
     return () => { isCancelled = true; };
-  }, []);
+  }, [isEnabled, setTopListens]);
+}
+
+export default function useNowPlaying() {
+  const [latestTrack, setLatestTrack] = useState(FALLBACK);
+  const [topListens, setTopListens] = useState(NO_TOP_LISTENS);
+
+  useSpotify(setLatestTrack, setTopListens);
+  useLastfm(setLatestTrack, setTopListens);
 
   return useMemo(() => ({ ...latestTrack, ...topListens }), [latestTrack, topListens]);
 }
